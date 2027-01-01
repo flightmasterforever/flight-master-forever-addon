@@ -346,6 +346,29 @@ function ns.Link(parent, width, click)
 	return b
 end
 
+-- a switch: a small box, filled gold when it's on, and what it does
+function ns.Check(parent, width, text, get, set)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(width, 18)
+	local box = CreateFrame("Frame", nil, b)
+	box:SetSize(14, 14)
+	box:SetPoint("LEFT", 2, 0)
+	b.on = box:CreateTexture(nil, "ARTWORK")
+	b.on:SetColorTexture(0.84, 0.66, 0.38, 1)
+	b.on:SetPoint("TOPLEFT", 4, -4)
+	b.on:SetPoint("BOTTOMRIGHT", -4, 4)
+	b.text = ns.Text(b, "GameFontHighlightSmall")
+	b.text:SetPoint("LEFT", 24, 0)
+	b.text:SetText(text)
+	local function look(over) ns.Backdrop(box, 0.84, 0.66, 0.38, over and 0.14 or 0.03, 0.84, 0.66, 0.38, over and 0.9 or 0.6) end
+	look()
+	function b:Draw() self.on:SetShown(get()) end
+	b:SetScript("OnClick", function() set(not get()) b:Draw() end)
+	b:SetScript("OnEnter", function() look(true) end)
+	b:SetScript("OnLeave", function() look() end)
+	return b
+end
+
 local LOOP = "Menethil - Southshore - Auberdine"      -- this boat goes around one way only
 -- what a route's step i tells you to do, and a line under it. full: with every stop a flight goes through
 function ns.StepText(legs, i, full)
@@ -382,6 +405,7 @@ ns.On("ADDON_LOADED", function(name)
 	FlightMasterForeverCharDB = FlightMasterForeverCharDB or {}
 	ns.db, ns.char = FlightMasterForeverDB, FlightMasterForeverCharDB
 	if ns.db.open == nil then ns.db.open = true end
+	if ns.db.flightTimes == nil then ns.db.flightTimes = true end
 	ns.db.places = nil              -- (a switch up to 0.5.2)
 	-- learned: flight point -> true; scanned: continent -> true once one of its flight masters has been opened
 	-- mine: flight point -> true or false, what the player says about it

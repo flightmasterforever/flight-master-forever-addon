@@ -16,7 +16,7 @@ C_AddOns = { GetAddOnMetadata = function() return "test" end }
 GetTime = function() return NOW end
 InCombatLockdown = function() return false end
 CreateVector2D = function(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
-hooksecurefunc = function(t, k, fn) local old = t[k] t[k] = function(...) local r = { old(...) } fn(...) return unpack(r) end end
+hooksecurefunc = function(t, k, fn) if type(t) == "string" then t, k, fn = _G, t, k end local old = t[k] t[k] = function(...) local r = { old(...) } fn(...) return unpack(r) end end
 C_Timer = { After = function(d, fn) TIMERS[#TIMERS + 1] = { at = NOW + d, fn = fn } end,
 	NewTicker = function(d, fn) local t = { at = NOW + d, fn = fn, every = d } t.Cancel = function() t.dead = true end TIMERS[#TIMERS + 1] = t return t end }
 
@@ -208,6 +208,15 @@ C_Container = { GetItemCooldown = function(i) local c = COOLDOWN[i] if c then re
 NumTaxiNodes = function() return #TAXI end
 TaxiNodeName = function(i) return TAXI[i][1] end
 TaxiNodeGetType = function(i) return TAXI[i][2] end
+-- (TAXI[i][3]: the slots a flight there goes through, this flight master first)
+GetNumRoutes = function(i) local r = TAXI[i][3] return r and #r - 1 or 0 end
+TaxiGetNodeSlot = function(i, hop, from) return TAXI[i][3][from and hop or hop + 1] end
+-- both of the game's flight maps, as far as their tooltips go
+TaxiNodeOnButtonEnter = function(b) GameTooltip:SetOwner(b) GameTooltip:AddLine(TaxiNodeName(b:GetID())) GameTooltip:Show() end
+function LoadFlightMap()
+	FlightMap_FlightPointPinMixin = { OnMouseEnter = function(pin) GameTooltip:SetOwner(pin) GameTooltip:AddLine(pin.taxiNodeData.name) GameTooltip:Show() end }
+	Event("ADDON_LOADED", "Blizzard_FlightMap")
+end
 ERR_NEWTAXIPATH = "New flight path discovered!"
 C_Map = {}
 CreateVector2D = function(x, y) return { x, y } end

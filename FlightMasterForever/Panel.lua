@@ -703,6 +703,9 @@ local function DrawSettings(y)
 		boxes.inn:SetPoint("TOPLEFT", 0, y + at)
 		at = at - 38
 	end
+	s.times:Draw()
+	s.times:SetPoint("TOPLEFT", 2, at)
+	at = at - 28
 	s.note:SetPoint("TOPLEFT", 2, at)
 	at = at - s.note:GetStringHeight() - 8
 	s:SetHeight(-at)
@@ -1043,6 +1046,8 @@ local function Build()
 	set.tele:SetWidth(INNER - 4)
 	set.tele:SetSpacing(2)
 	set.inn = ns.Link(set, INNER - 4, function() body.picking = not body.picking Panel.Draw() end)
+	set.times = ns.Check(set, INNER - 4, "Flight times on the flight master's map",
+		function() return ns.db.flightTimes end, function(on) ns.db.flightTimes = on end)
 	set.note = ns.Text(set, "GameFontDisableSmall")
 	set.note:SetWidth(INNER - 4)
 	set.note:SetSpacing(3)

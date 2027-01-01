@@ -2,7 +2,7 @@
 ## Title: Flight Master: Forever
 ## Notes: The quickest way across Azeroth by flight path, boat, zeppelin and teleport, planned beside your map. /fmf
 ## Author: Flight Master: Forever
-## Version: 1.0.0
+## Version: 1.1.0
 ## IconTexture: Interface\TaxiFrame\UI-Taxi-Icon-Green
 ## SavedVariables: FlightMasterForeverDB
 ## SavedVariablesPerCharacter: FlightMasterForeverCharDB

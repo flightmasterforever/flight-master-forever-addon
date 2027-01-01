@@ -297,6 +297,26 @@ do("Wait(198)"); check("to the second at the end", re.search(r"Ready in \d+ sec"
 do("Wait(45)"); check("and then says to use it", "Use your hearthstone" in trip())
 do("ns.Trip.Stop() INN = 'Stormwind City' COOLDOWN[6948] = nil"); G.FACTION = was; do("ns.ReadCharacter()")
 
+# ---- flight times on the flight master's map ----
+def hover(slot, newer=False):
+    if newer: do(f"FlightMap_FlightPointPinMixin.OnMouseEnter({{ taxiNodeData = {{ slotIndex = {slot}, name = TAXI[{slot}][1] }} }})")
+    else: do(f"TaxiNodeOnButtonEnter({{ GetID = function() return {slot} end }})")
+    return list(ev("GameTooltip.tip").values())
+was = ev("FACTION"); do("""FACTION = 'Alliance' ns.ReadCharacter() TAXI = { { "Lakeshire, Redridge", "CURRENT" }, { "Stormwind, Elwynn", "REACHABLE", { 1, 2 } }, { "Booty Bay, Stranglethorn", "REACHABLE", { 1, 4, 3 } },
+  { "Darkshire, Duskwood", "DISTANT" }, { "Ironforge, Dun Morogh", "UNREACHABLE" }, { "Nowhere, Atall", "REACHABLE", { 1, 6 } } } LoadFlightMap()""")
+secs = lambda *p: sum(ev(f"ns.Router.EDGE['{a}>{b}'][4]") for a, b in zip(p, p[1:])) / 30 + 8
+one, two = secs(5, 2), secs(5, 12, 19); print("   ", one, two, hover(2), hover(3))
+for newer in (False, True):
+    what = "the newer flight map" if newer else "the flight map"
+    check(f"{what}: a direct flight's time", hover(2, newer) == ["Stormwind, Elwynn", f"Flight time: about {int(one / 60 + .5)} min"])
+    check(f"{what}: the hops the game flies, added up", hover(3, newer) == ["Booty Bay, Stranglethorn", f"Flight time: about {int(two / 60 + .5)} min"])
+    check(f"{what}: no time for here, out of reach or unknown", [len(hover(i, newer)) for i in (1, 5, 6)] == [1, 1, 1])
+check("the time is the planner's own", abs(ev("ns.FlightTime(2)") - one) < .01 and abs(ev("(function() for _, r in ipairs(ns.Router.Solve(5, 2)) do for _, l in ipairs(r.legs) do if l.kind == 'fly' and l.b == 2 then return l.t end end end end)()") - one) < .01)
+do("WorldMapFrame:Show() ns.Panel.Set(true) ns.Panel.Settings(true) Wait(1)"); shot("16-flight-times"); do("Click(\"Flight times on the flight master's map\")"); check("the gear's page turns it off", len(hover(2)) == 1 and len(hover(2, True)) == 1)
+check("and that's saved", ev("FlightMasterForeverDB.flightTimes") is False); do("Event('ADDON_LOADED', 'FlightMasterForever')"); check("also after a reload", ev("ns.db.flightTimes") is False); shot("17-flight-times-off")
+do("Click(\"Flight times on the flight master's map\")"); check("and on again", len(hover(2)) == 2)
+do("ns.Panel.Settings(false) TAXI = {}"); G.FACTION = was; do("ns.ReadCharacter()")
+
 # ---- edges on whole pixels, whatever the UI scale and the map's place ----
 do("""function Edges() local n, bad = 0, 0
   local function whole(v) return math.abs(v - math.floor(v + 0.5)) < 0.01 end

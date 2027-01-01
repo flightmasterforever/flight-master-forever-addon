@@ -116,17 +116,17 @@ end
 -- Learned flights: read off the flight master's own map, and as a new one is learned
 --------------------------------------------------------------------------------
 
--- the game's name for each flight point, in the player's language -> this faction's flight point
-local function byName()
+-- the game's name for each flight point, in the player's language -> this faction's flight point. druids: with theirs
+local function byName(druids)
 	local names = {}
 	for _, o in ipairs(R.order) do
-		if o.fp and o.f[C.fac] and not o.druid then names[o.name .. ", " .. o.zone] = o.id names[o.name] = o.id end
+		if o.fp and o.f[C.fac] and (druids or not o.druid) then names[o.name .. ", " .. o.zone] = o.id names[o.name] = o.id end
 	end
 	if C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap then
 		for _, map in ipairs({ 1414, 1415 }) do
 			for _, t in ipairs(ns.Read(C_TaxiMap.GetTaxiNodesForMap, map) or {}) do
 				local o = N[t.nodeID]
-				if o and o.fp and o.f[C.fac] and t.name then names[t.name] = o.id end
+				if o and o.fp and o.f[C.fac] and (druids or not o.druid) and t.name then names[t.name] = o.id end
 			end
 		end
 	end
@@ -179,3 +179,40 @@ ns.On("UI_INFO_MESSAGE", function(_, message)
 end)
 
 ns.On("HEARTHSTONE_BOUND", function() ns.ReadCharacter() ns.Changed() end)
+
+--------------------------------------------------------------------------------
+-- The flight master's map: how long each flight takes, under its price (a switch on the gear's page)
+--------------------------------------------------------------------------------
+
+-- seconds to the point in this slot, over the hops the game itself will fly. Nil if the planner doesn't know one of them
+function ns.FlightTime(slot)
+	local names, total = byName(true), 0
+	local hops = ns.Read(GetNumRoutes, slot) or 0
+	for i = 1, hops do
+		local from, to = ns.Read(TaxiGetNodeSlot, slot, i, true), ns.Read(TaxiGetNodeSlot, slot, i, false)
+		local a, b = from and names[ns.Read(TaxiNodeName, from) or ""], to and names[ns.Read(TaxiNodeName, to) or ""]
+		local t = a and b and R.HopTime(a, b)
+		if not t then return end
+		total = total + t
+	end
+	return hops > 0 and total + R.BOARD or nil
+end
+
+local function addTime(slot)
+	if not ns.db.flightTimes or not slot or ns.Read(TaxiNodeGetType, slot) ~= "REACHABLE" then return end
+	local t = ns.FlightTime(slot)
+	if not t then return end
+	GameTooltip:AddLine("Flight time: about " .. ns.Time(t):gsub("^<1", "1"), 1, 1, 1)
+	GameTooltip:Show()          -- (makes room for the new line)
+end
+
+-- the game has two flight maps: a window of its own, and a newer one that is loaded when first needed
+if TaxiNodeOnButtonEnter then hooksecurefunc("TaxiNodeOnButtonEnter", function(button) addTime(button:GetID()) end) end
+local hooked
+local function newer()
+	if hooked or not FlightMap_FlightPointPinMixin then return end
+	hooked = true
+	hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin) addTime(pin.taxiNodeData and pin.taxiNodeData.slotIndex) end)
+end
+newer()
+ns.On("ADDON_LOADED", function(name) if name == "Blizzard_FlightMap" then newer() end end)
