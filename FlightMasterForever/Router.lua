@@ -306,12 +306,19 @@ end
 --------------------------------------------------------------------------------
 
 local SPEED = 30        -- yards a second
+local BOARD = 8         -- seconds to take off and land
+R.BOARD = BOARD
 local EDGE, out = {}, {}
 R.EDGE = EDGE
 for _, e in ipairs(D.edges) do
 	EDGE[e[1] .. ">" .. e[2]] = e
 	out[e[1]] = out[e[1]] or {}
 	table.insert(out[e[1]], e)
+end
+-- seconds in the air from one flight point to the next one, nil if nothing flies there directly
+function R.HopTime(a, b)
+	local e = EDGE[a .. ">" .. b]
+	return e and e[4] / SPEED
 end
 
 local flightCache = {}
@@ -426,7 +433,7 @@ local function graph(opt)
 		g[a] = g[a] or {}
 		table.insert(g[a], { b = b, c = c, kind = kind, label = label, cost = cost, t = t, via = via, route = route, wait = wait })
 	end
-	for _, f in ipairs(flights(ex)) do add(f.a, f.b, f.t + 8, "fly", "", f.cost, f.t + 8, f.via) end
+	for _, f in ipairs(flights(ex)) do add(f.a, f.b, f.t + BOARD, "fly", "", f.cost, f.t + BOARD, f.via) end
 	-- a dock tied to one faction's flight master in a shared town is used from this faction's flight master there
 	local function rv(id)
 		if vis(id) then return id end
@@ -769,7 +776,7 @@ function R.Solve(a, b, stops)
 	if fly(from) and fly(to) and #routes < 3 then
 		for _, f in ipairs(flights(noFrom(C.avoid))) do
 			if f.a == from and f.b == to then
-				local r = { nodes = { from }, legs = { { a = from, b = to, kind = "fly", label = "", cost = f.cost, t = f.t + 8, via = f.via } }, total = f.t + 8, fare = f.cost }
+				local r = { nodes = { from }, legs = { { a = from, b = to, kind = "fly", label = "", cost = f.cost, t = f.t + BOARD, via = f.via } }, total = f.t + BOARD, fare = f.cost }
 				for _, v in ipairs(f.via) do r.nodes[#r.nodes + 1] = v end
 				r.nodes[#r.nodes + 1] = to
 				if not listed(r) then routes[#routes + 1] = r end

@@ -4,6 +4,8 @@ The route planner from [flightmasterforever.com](https://flightmasterforever.com
 panel beside the world map with the same routes as the website, the route drawn on the map, and a small list of the
 steps while you travel.
 
+The flight master's own map also shows how long each flight takes. That can be turned off in the panel's settings.
+
 It draws on [OpenMap](https://github.com/openmap-world/openmap)'s stitched map through that addon's API when it's
 installed, and on the game's own map otherwise.
 
@@ -65,7 +67,7 @@ game too.
 Set the new version in `FlightMasterForever.toc`, commit, then:
 
 ```
-git archive --format=zip -o FlightMasterForever-1.0.0.zip HEAD FlightMasterForever
+git archive --format=zip -o FlightMasterForever-1.1.0.zip HEAD FlightMasterForever
 ```
 
 ## License and credits
